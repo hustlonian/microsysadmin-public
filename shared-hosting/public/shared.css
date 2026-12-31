@@ -1,0 +1,26 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f9;color:#23344a;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 32px,1040px);margin:40px auto}
+nav,.event{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+nav{background:#253442;color:white;padding:16px 4%}
+nav strong{margin-right:auto;font-size:20px}
+nav a{color:white}
+h1,h2{margin:0 0 20px;line-height:1.25;font-weight:600}
+h2{font-size:20px}
+small,time,.text-muted{color:#52677e;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px}
+section,.card{background:#fff;padding:24px;border-top:3px solid #007bff;border-radius:5px;box-shadow:0 2px 6px #2137531c}
+.event{justify-content:space-between;border-top:1px solid #e1e6eb;padding:12px 0;gap:4px}
+#activity{margin-top:20px}
+button,.button,input{font:inherit;border-radius:4px;padding:9px 14px}
+button,.button{display:inline-block;background:#075fbd;color:white;border:none;cursor:pointer;text-decoration:none}
+button:hover,.button:hover{background:#064b91}
+.sysadmin-login{display:grid;min-height:100vh;place-items:center;background:linear-gradient(135deg,#e9f1fb,#f8fafc)}
+.login-box{max-width:360px}
+.card-header{text-align:center;border-bottom:1px solid #dee2e6;margin-bottom:20px}
+.h3{font-size:28px}
+.mb-3,.alert{margin-bottom:16px}
+input,.w-100{width:100%}
+input{border:1px solid #adb9c6;margin-top:5px}
+.alert{color:#8d2323}
+@media(max-width:570px){nav strong{width:100%}nav{gap:12px;font-size:14px}section{padding:18px}}

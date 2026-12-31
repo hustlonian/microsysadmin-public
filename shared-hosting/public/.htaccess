@@ -1,0 +1,4 @@
+Options -Indexes
+DirectoryIndex index.php
+RewriteEngine On
+RewriteRule ^(login|dashboard|logout|check)$ index.php [END]
