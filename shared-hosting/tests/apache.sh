@@ -43,6 +43,7 @@ for mod in mpm_event authz_core dir rewrite mime ssl proxy proxy_fcgi headers; d
 done
 cat >> "$d/httpd.conf" <<CONF
 TypesConfig /etc/mime.types
+DirectoryIndex index.html
 SSLEngine on
 SSLCertificateFile "$d/cert"
 SSLCertificateKeyFile "$d/key"

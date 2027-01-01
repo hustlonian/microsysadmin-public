@@ -44,6 +44,7 @@ scheme=http
 curl_args=()
 if [[ ${1:-} == apache ]]; then
     scheme=https
+    source tests/cutover.sh
     source tests/apache.sh
     curl_args=(--cacert "$d/cert")
 else
@@ -70,3 +71,4 @@ mv "$d/site/msa-private/config.php" "$d/withheld.php"
 test "$(curl -q "${curl_args[@]}" --noproxy '*' -sS -o "$d/failure" -w '%{http_code}' "$scheme://127.0.0.1:18763/login")" = 503
 grep -Fxq 'Request unavailable.' "$d/failure"
 echo 'PASS missing configuration fails closed'
+if [[ $scheme == https ]]; then verify_rollback; fi
