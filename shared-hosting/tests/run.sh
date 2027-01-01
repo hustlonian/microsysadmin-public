@@ -40,6 +40,18 @@ CREATE USER 'limited'@'localhost' IDENTIFIED BY '$pass';
 GRANT SELECT, UPDATE, INSERT ON fixture.* TO 'limited'@'localhost';
 SQL
 "${sql[@]}" fixture < schema.sql.template
+php -r '
+$d=$argv[1];
+$c=require "$d/site/msa-private/config.php";
+file_put_contents("$d/database.json",json_encode(["database"=>"fixture","user"=>$c["user"],"password"=>$c["password"]]));
+' "$d"
+check_db=(php -d "pdo_mysql.default_socket=$d/db.sock" check-database.php "$d/database.json")
+"${check_db[@]}"
+"${sql[@]}" -e "GRANT DELETE ON fixture.* TO 'limited'@'localhost'"
+if "${check_db[@]}" 2>"$d/grant-error"; then exit 1; fi
+grep -q 'restricted database grants' "$d/grant-error"
+"${sql[@]}" -e "REVOKE DELETE ON fixture.* FROM 'limited'@'localhost'"
+"${check_db[@]}"
 scheme=http
 curl_args=()
 if [[ ${1:-} == apache ]]; then

@@ -29,3 +29,9 @@ The Apache test loads the packaged .htaccess, generates a temporary TLS certific
 For the shared edition, preserve the cPanel PHP handler. Run `python3 shared-hosting/prepare-routing.py /private/snapshot/.htaccess /private/new-candidate` on a private copy. Inspect the result before deployment. The helper rejects changed directives and existing output files. The original guide must be withdrawn privately before the switch. Keep unrelated hosting content intact. Recheck the snapshot and target under the release lock.
 
 The Apache suite exercises this merge and restores a disposable guide after the application checks. Set MSA_RECOVERY_DIR to a private absolute directory containing only a trusted index.html and .htaccess snapshot to rehearse with those copies. The test uses a local FPM handler and cannot verify the production PHP selector. Keep backup files out of source control.
+
+### Database preflight
+
+On the database host run `php shared-hosting/check-database.php /private/path/database.json` outside the web root. The settings file must have mode 0600 in a private directory and contain the database, user and password fields. Never pass the password as a command argument. The checker uses the local MySQL socket and a read-only transaction. It requires one database-scoped grant for SELECT, INSERT and UPDATE, a localhost account and the two application tables. Table-specific grants or alternate server grant formats need separate verification. It never reads the owner password or MFA setup key.
+
+A cPanel login confirms hosting access only. The owner setup guide cannot create an application account by itself. Check for an existing private config.php before enrollment. A row with id 1 in msa_owner stores lockout and scheduling state. It cannot authenticate anyone by itself. Verify owner access through the deployed HTTPS login with both factors.
