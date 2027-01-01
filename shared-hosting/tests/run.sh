@@ -2,6 +2,7 @@
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")/.."
+[[ $# == 0 || ( $# == 1 && $1 == apache ) ]] || exit 2
 d=$(mktemp -d)
 echo "Disposable test directory: $d"
 base=${MYSQL_BASE:-/opt/lampp}
@@ -9,7 +10,13 @@ sh build.sh "$d/site"
 "$base/bin/mysql_install_db" --no-defaults --basedir="$base" --datadir="$d/db" >"$d/init.log" 2>&1
 "$base/sbin/mysqld" --no-defaults --user="$(id -un)" --basedir="$base" --datadir="$d/db" --skip-networking --socket="$d/db.sock" --pid-file="$d/pid" --log-error="$d/db.log" &
 dbpid=$!
-trap 'if [[ -n ${webpid:-} ]]; then kill "$webpid" || true; fi; kill "$dbpid" || true; wait || true' EXIT
+cleanup() {
+    for pid in "${webpid:-}" "${fpmpid:-}" "$dbpid"; do
+        if [[ -n $pid ]]; then kill "$pid" 2>/dev/null || true; fi
+    done
+    wait || true
+}
+trap cleanup EXIT
 sql=("$base/bin/mysql" --no-defaults --socket="$d/db.sock" -u root)
 for i in {1..50}; do [[ -S "$d/db.sock" ]] && break; sleep .2; done
 python3 - "$d" <<'PY'
@@ -33,6 +40,13 @@ CREATE USER 'limited'@'localhost' IDENTIFIED BY '$pass';
 GRANT SELECT, UPDATE, INSERT ON fixture.* TO 'limited'@'localhost';
 SQL
 "${sql[@]}" fixture < schema.sql.template
+scheme=http
+curl_args=()
+if [[ ${1:-} == apache ]]; then
+    scheme=https
+    source tests/apache.sh
+    curl_args=(--cacert "$d/cert")
+else
 cat > "$d/router.php" <<'PHP'
 <?php
 if ($_SERVER['REQUEST_URI'] === '/shared.css') return false;
@@ -42,7 +56,8 @@ php -d disable_functions=exec,system,passthru,shell_exec,proc_open,popen,pcntl_e
 webpid=$!
 sleep .5
 kill -0 "$webpid"
-node tests/browser.cjs "$d"
+fi
+node tests/browser.cjs "$d" "$scheme"
 "$base/bin/mysqldump" --no-defaults --socket="$d/db.sock" -u root --single-transaction fixture > "$d/export.sql"
 "${sql[@]}" restored < "$d/export.sql"
 for table in msa_owner msa_events; do
@@ -52,6 +67,6 @@ for table in msa_owner msa_events; do
 done
 echo 'PASS isolated database restore'
 mv "$d/site/msa-private/config.php" "$d/withheld.php"
-test "$(curl -q --noproxy '*' -sS -o "$d/failure" -w '%{http_code}' http://127.0.0.1:18763/login)" = 503
+test "$(curl -q "${curl_args[@]}" --noproxy '*' -sS -o "$d/failure" -w '%{http_code}' "$scheme://127.0.0.1:18763/login")" = 503
 grep -Fxq 'Request unavailable.' "$d/failure"
 echo 'PASS missing configuration fails closed'

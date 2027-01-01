@@ -21,3 +21,7 @@ The cPanel link opens a separate authenticated console. The health check confirm
 ## Isolated checks
 
 Run `bash shared-hosting/tests/run.sh` with a disposable XAMPP MariaDB distribution under MYSQL_BASE, PHP 8.3, Python 3, Node, Playwright and Chrome. The test initializes a separate socket-only database, limits the application grants, simulates a restricted PHP host on loopback, checks browser workflows and compares a database export with a clean restore. It retains private synthetic test directories for diagnostics. It does not exercise live Apache rewrites, production TLS, actual cron scheduling or host backups.
+
+For the Apache integration test run `bash shared-hosting/tests/run.sh apache` in a disposable Debian or Ubuntu environment with Apache 2.4, PHP 8.3 FPM, OpenSSL and the dependencies above. When running as root, install the ACL tools for the www-data workers. Run the two suites sequentially since both use loopback port 18763.
+
+The Apache test loads the packaged .htaccess, generates a temporary TLS certificate and supplies the expected Host header locally. Chrome accepts the fixture certificate in its test context. The final curl check trusts that certificate explicitly. This verifies rewrite rules, FPM dispatch and secure cookies in isolation. Production DNS, certificate trust, virtual host selection, account permissions and recovery require independent verification.

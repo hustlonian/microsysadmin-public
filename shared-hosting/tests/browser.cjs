@@ -5,7 +5,8 @@ const {execFileSync} = require('node:child_process')
 const fs = require('node:fs')
 const dir = process.argv[2]
 const fixture = JSON.parse(fs.readFileSync(dir+'/test.json'))
-const url = 'http://127.0.0.1:18763'
+const tls = process.argv[3] === 'https'
+const url = (tls ? 'https' : 'http') + '://127.0.0.1:18763'
 function otp() {
   const counter = Buffer.alloc(8)
   counter.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)))
@@ -15,9 +16,14 @@ function otp() {
 async function main() {
   const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome'})
   try {
-    const page = await browser.newPage({viewport:{width:390,height:844}})
+    const page = await browser.newPage({ignoreHTTPSErrors:tls,viewport:{width:390,height:844}})
     page.setDefaultTimeout(5000)
     const api = page.request
+    const root = await api.get(url+'/',{maxRedirects:0})
+    assert.equal(root.status(),303)
+    assert.equal(root.headers().location,'/login')
+    assert.match(root.headers()['cache-control'],/no-store/)
+    assert.equal((await api.get(url+'/shared.css')).status(),200)
     for (const path of ['/terminal','/installer','/api','/worker.php','/config.php','/dashboard/admin']) {
       assert.equal((await api.get(url+path)).status(),404)
     }
@@ -52,6 +58,7 @@ async function main() {
     assert.equal(page.url(),url+'/dashboard')
     assert.equal((await api.post(url+'/check')).status(),419)
     const cookie = (await page.context().cookies())[0]
+    if (tls) assert(cookie.secure && cookie.name==='__Host-msa')
     assert(cookie.httpOnly && cookie.sameSite==='Strict')
     await layout()
     await submit('Queue health check')
